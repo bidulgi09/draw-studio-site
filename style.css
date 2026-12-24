@@ -36,6 +36,8 @@ body:not(.home) h2 { margin-top: 36px; font-size: 20px; }
 .button.ghost { background: rgb(35 33 63 / 0.55); color: #fff; }
 .button.ghost:hover { background: rgb(35 33 63 / 0.8); }
 .button small { font-weight: 500; opacity: 0.8; }
+.trial a { color: #fff; font-weight: 600; }
+.lead { max-width: 40em; margin: 12px 0 0; color: var(--soft); }
 .pitch .try { min-height: 32px; font-size: 15px; }
 .try button { padding: 3px 12px; border: 1px solid rgb(255 255 255 / 0.7); border-radius: 8px; background: rgb(35 33 63 / 0.4); color: #fff; font: inherit; cursor: pointer; }
 

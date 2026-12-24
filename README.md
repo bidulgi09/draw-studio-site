@@ -6,6 +6,7 @@
 
 [![윈도우 다운로드](https://img.shields.io/badge/윈도우-다운로드-1769e0?style=for-the-badge)](https://github.com/bidulgi09/draw-studio-site/releases/latest/download/draw-studio-windows.zip)
 [![안드로이드 다운로드](https://img.shields.io/badge/안드로이드-다운로드-2b8a3e?style=for-the-badge)](https://github.com/bidulgi09/draw-studio-site/releases/latest/download/draw-studio-android.apk)
+[![체험판](https://img.shields.io/badge/브라우저에서-써_보기-c2557a?style=for-the-badge)](https://bidulgi09.github.io/draw-studio-site/app/)
 
 <img src="images/pc.png" width="74%" alt="컴퓨터 화면. 왼쪽에 브러시, 오른쪽에 색과 레이어"> <img src="images/phone.png" width="22.5%" alt="폰 화면. 아래에 도구 막대">
 
