@@ -3,11 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <title>Draw Studio 체험판</title>
-    <meta name="description" content="설치하지 않고 브라우저에서 써 보는 Draw Studio">
-    <link rel="icon" href="../images/icon.png">
-    <script type="module" crossorigin src="./assets/index-BCjThXtG.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BsINucJY.css">
+    <title>Draw Studio</title>
+    <script type="module" crossorigin src="./assets/index-PHnUTGng.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-kM2fC4en.css">
+    <meta name="description" content="설치하지 않고 브라우저에서 쓰는 Draw Studio" />
+    <meta name="theme-color" content="#f4f4f4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Draw Studio" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script>navigator.serviceWorker?.register('./sw.js').catch(console.warn)</script>
   </head>
   <body>
     <div id="root"></div>
