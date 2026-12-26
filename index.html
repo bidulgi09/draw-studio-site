@@ -8,7 +8,8 @@
 <meta property="og:title" content="Draw Studio">
 <meta property="og:description" content="윈도우와 안드로이드에서 쓰는 가벼운 무료 그림 앱">
 <meta property="og:image" content="https://bidulgi09.github.io/draw-studio-site/images/og.png">
-<meta property="og:url" content="https://bidulgi09.github.io/draw-studio-site/">
+<meta property="og:url" content="https://drawstudio.pages.dev/">
+<link rel="canonical" href="https://drawstudio.pages.dev/">
 <link rel="icon" href="images/icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="app/count.js" data-count="site" defer></script>
@@ -153,8 +154,19 @@
 </footer>
 <script src="sky.js" defer></script>
 <script>
-// 짧은 주소(drawstudio.pages.dev)는 이 페이지를 안에 띄운다. 다른 데로 가는 링크는 창 전체를 옮긴다.
+// 짧은 주소가 이 페이지를 안에 띄우던 때의 화면이 남아 있으면, 다른 데로 가는 링크는 창 전체를 옮긴다.
 if (self !== top) for (const a of document.querySelectorAll('footer a, a[href="app/"], a[href^="https:"]')) a.target = '_top';
+// 예전 주소로 들어온 사람은 짧은 주소로 보낸다. 짧은 주소가 열리지 않으면 여기서 그대로 보여 준다.
+if (location.hostname === 'bidulgi09.github.io') {
+  fetch('https://drawstudio.pages.dev/app/manifest.webmanifest', { signal: AbortSignal.timeout(4000), cache: 'no-store' })
+    .then((r) => r.ok && !r.redirected && r.json())
+    .then((m) => m.name === 'Draw Studio', () => false)
+    .then((ok) => {
+      if (ok) return location.replace('https://drawstudio.pages.dev/' + location.search + location.hash);
+      window.dsStay = true; // 접속은 머무는 곳에서만 센다(app/count.js)
+      dispatchEvent(new Event('ds-stay'));
+    });
+}
 </script>
 </body>
 </html>

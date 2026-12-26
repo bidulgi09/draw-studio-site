@@ -12,7 +12,7 @@
  */
 
 /** 앱이 열리는 곳. 다른 웹페이지가 이 서버를 쓰지 못하게 한다. */
-const ORIGINS = new Set(['https://bidulgi09.github.io', 'http://tauri.localhost', 'https://tauri.localhost', 'http://localhost:1420']);
+const ORIGINS = new Set(['https://drawstudio.pages.dev', 'https://bidulgi09.github.io', 'http://tauri.localhost', 'https://tauri.localhost', 'http://localhost:1420']);
 
 /** 방장을 뺀 인원. 앱은 이보다 적게 받는다. */
 const MAX_GUESTS = 15;

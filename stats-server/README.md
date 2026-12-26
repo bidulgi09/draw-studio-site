@@ -1,6 +1,6 @@
 # Draw Studio 접속 통계 서버
 
-[소개 사이트](https://bidulgi09.github.io/draw-studio-site/)와 웹앱을 날짜마다 몇 명이 몇 번 열었는지 세는 작은 서버예요. 결과는 [통계 페이지](https://bidulgi09.github.io/draw-studio-site/stats.html)에서 봐요.
+[소개 사이트](https://drawstudio.pages.dev/)와 웹앱을 날짜마다 몇 명이 몇 번 열었는지 세는 작은 서버예요. 결과는 [통계 페이지](https://drawstudio.pages.dev/stats.html)에서 봐요.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bidulgi09/draw-studio-site/tree/main/stats-server)
 

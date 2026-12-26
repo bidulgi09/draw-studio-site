@@ -1,28 +1,34 @@
 // 인터넷이 없어도 앱이 열리게 한다. __VERSION__과 __FILES__는 scripts/build-web.mjs가 채운다.
-const CACHE = 'draw-studio-fb4d08410e9b';
+const CACHE = 'draw-studio-8e286e0be122';
 const FILES = [
   "./apple-touch-icon.png",
-  "./assets/artwork-CQkRDEa2.js",
+  "./assets/artwork-BZxcwDGN.js",
   "./assets/bytes-Dq6FancY.js",
-  "./assets/clip-BnA0CznU.js",
-  "./assets/clip-export-Cugr3vVM.js",
-  "./assets/index-BAuyKU24.css",
-  "./assets/index-Xwv2wo2z.js",
-  "./assets/ipv-DY_O1cas.js",
-  "./assets/ipv-export-DwOPferT.js",
+  "./assets/clip-DRS8Hvjp.js",
+  "./assets/clip-export-mf70mlOI.js",
+  "./assets/index-Bt3r-pUS.js",
+  "./assets/index-laG5bruR.css",
+  "./assets/ipv-CeK8138U.js",
+  "./assets/ipv-export-BbmnnW4k.js",
+  "./assets/move-CxJUUXeY.js",
+  "./assets/old-B10y82EI.js",
   "./assets/png-worker-ZFPMeWA1.js",
-  "./assets/psd-CgX1QUuP.js",
-  "./assets/psd-export-hg_GGIAr.js",
-  "./assets/raster-DkEua6Ci.js",
+  "./assets/psd-GzJwwabo.js",
+  "./assets/psd-export-D5U00bfm.js",
+  "./assets/raster-O78_cyE5.js",
+  "./assets/references-zRVy2UqZ.js",
+  "./assets/rows-xaOIB9yk.js",
   "./assets/scene-CGWktHh0.js",
   "./assets/tauri-CYoeonWi.js",
-  "./assets/web-DAp53fG3.js",
+  "./assets/web-BPomu431.js",
+  "./assets/wire-hY0irCMC.js",
   "./count.js",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable.png",
   "./",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./move.html"
 ];
 
 self.addEventListener('install', (e) => {
@@ -40,6 +46,8 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
   // 화면은 새 버전을 먼저 찾고, 이름에 내용이 담긴 나머지 파일은 받아 둔 것을 쓴다.
-  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match('./')));
+  // 사이트가 잠깐 멈춰서 오류 화면이 오면 그것도 받아 둔 화면으로 바꾼다.
+  const saved = async (answer) => (await caches.match('./')) ?? answer ?? Response.error();
+  if (request.mode === 'navigate') e.respondWith(fetch(request).then((r) => (r.ok || r.type === 'opaqueredirect' ? r : saved(r)), () => saved()));
   else e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
 });

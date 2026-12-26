@@ -9,7 +9,8 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 
-const SITE = 'https://bidulgi09.github.io';
+/** 세어 줄 사이트의 주소. 뒤의 것은 예전 주소다 */
+const SITES = new Set(['https://drawstudio.pages.dev', 'https://bidulgi09.github.io']);
 /** site 소개 사이트, app 웹앱, apk·win 받기 단추 */
 const KINDS = new Set(['site', 'app', 'apk', 'win']);
 
@@ -22,12 +23,12 @@ export default {
     const stats = env.STATS.get(env.STATS.idFromName('all'));
     if (pathname === '/hit' && request.method === 'POST') {
       const kind = searchParams.get('kind');
-      if (request.headers.get('Origin') !== SITE || !KINDS.has(kind)) return new Response('Forbidden', { status: 403 });
+      if (!SITES.has(request.headers.get('Origin')) || !KINDS.has(kind)) return new Response('Forbidden', { status: 403 });
       const who = Number(searchParams.get('who'));
       await stats.hit(today(), kind, who >= 1 ? 1 : 0, who === 2 ? 1 : 0);
       return new Response(null, { status: 204 });
     }
-    if (pathname === '/data') return Response.json(await stats.data(today()), { headers: { 'access-control-allow-origin': SITE, 'cache-control': 'max-age=20' } });
+    if (pathname === '/data') return Response.json(await stats.data(today()), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=20' } });
     return new Response('Draw Studio 접속 통계 서버예요.', { status: pathname === '/' ? 200 : 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 };

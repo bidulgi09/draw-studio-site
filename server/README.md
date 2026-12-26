@@ -1,6 +1,6 @@
 # Draw Studio 같이 그리기 서버
 
-[Draw Studio](https://bidulgi09.github.io/draw-studio-site/)에서 친구와 같이 그릴 때, 방장과 친구의 기기를 서로 찾아 주는 작은 서버예요.
+[Draw Studio](https://drawstudio.pages.dev/)에서 친구와 같이 그릴 때, 방장과 친구의 기기를 서로 찾아 주는 작은 서버예요.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bidulgi09/draw-studio-site/tree/main/server)
 

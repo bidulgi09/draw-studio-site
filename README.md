@@ -6,7 +6,7 @@
 
 [![윈도우 다운로드](https://img.shields.io/badge/윈도우-다운로드-1769e0?style=for-the-badge)](https://github.com/bidulgi09/draw-studio-site/releases/latest/download/draw-studio-windows.zip)
 [![안드로이드 다운로드](https://img.shields.io/badge/안드로이드-다운로드-2b8a3e?style=for-the-badge)](https://github.com/bidulgi09/draw-studio-site/releases/latest/download/draw-studio-android.apk)
-[![웹앱](https://img.shields.io/badge/아이폰·아이패드·맥-웹앱으로_열기-c2557a?style=for-the-badge)](https://bidulgi09.github.io/draw-studio-site/app/)
+[![웹앱](https://img.shields.io/badge/아이폰·아이패드·맥-웹앱으로_열기-c2557a?style=for-the-badge)](https://drawstudio.pages.dev/app/)
 
 <img src="images/pc.png" width="74%" alt="컴퓨터 화면. 왼쪽에 브러시, 오른쪽에 색과 레이어"> <img src="images/phone.png" width="22.5%" alt="폰의 어두운 화면. 아래에 붓 크기와 도구 막대">
 
@@ -50,4 +50,4 @@
 
 ---
 
-[소개](https://bidulgi09.github.io/draw-studio-site/) · [개인정보처리방침](https://bidulgi09.github.io/draw-studio-site/privacy.html) · [모든 버전](https://github.com/bidulgi09/draw-studio-site/releases)
+[소개](https://drawstudio.pages.dev/) · [개인정보처리방침](https://drawstudio.pages.dev/privacy.html) · [모든 버전](https://github.com/bidulgi09/draw-studio-site/releases)
