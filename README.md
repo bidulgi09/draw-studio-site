@@ -22,6 +22,7 @@
 | **만화** | 컷 나누기, 말풍선, 세로쓰기, 스크린톤, 집중선 |
 | **애니메이션** | 앞뒤 프레임 비쳐 보기, 재생, GIF·MP4 저장 |
 | **같이 그리기** | 방 이름과 비밀번호로 친구를 불러 8명까지 한 그림에 그리기 |
+| **커뮤니티** | 그림, 팁, 직접 만든 브러시를 나누는 게시판. 닉네임만 정하면 끝 |
 | **타임랩스** | 그리는 과정을 저절로 기록해 MP4로 저장 |
 | **자와 3D** | 직선·곡선·동심원·투시 자, 관절이 움직이는 인체 모델 |
 | **파일** | `.clip`·PSD를 레이어째 열고 저장, PNG·JPG 열기, 구글 드라이브 동기화 |
@@ -50,4 +51,4 @@
 
 ---
 
-[소개](https://drawstudio.pages.dev/) · [개인정보처리방침](https://drawstudio.pages.dev/privacy.html) · [모든 버전](https://github.com/bidulgi09/draw-studio-site/releases)
+[소개](https://drawstudio.pages.dev/) · [개인정보처리방침](https://drawstudio.pages.dev/privacy.html) · [커뮤니티 이용 규칙](https://drawstudio.pages.dev/rules.html) · [모든 버전](https://github.com/bidulgi09/draw-studio-site/releases)

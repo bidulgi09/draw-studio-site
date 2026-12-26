@@ -1,5 +1,6 @@
 /**
  * Draw Studio 같이 그리기: 방장과 친구를 서로 이어 준다(Cloudflare Workers).
+ * 커뮤니티(/community/…)는 community.js가 맡는다.
  *
  * 그림은 기기끼리 직접 주고받는다. 직접 이어지지 않는 사람의 것만 여기를 지나가고, 아무것도 저장하지 않는다.
  * 방의 주소는 앱이 방 이름과 비밀번호로 만든 해시다. 이 서버는 이름도 비밀번호도 모른다.
@@ -10,6 +11,9 @@
  * - 끊기 전에 이유를 알린다: {"bye": 번호}
  * - 방장에게만: {"join": 번호}, {"left": 번호}. 방장은 {"kick": 번호}로 내보낸다.
  */
+import { community } from './community.js';
+
+export { Community, Pictures } from './community.js';
 
 /** 앱이 열리는 곳. 다른 웹페이지가 이 서버를 쓰지 못하게 한다. */
 const ORIGINS = new Set(['https://drawstudio.pages.dev', 'https://bidulgi09.github.io', 'http://tauri.localhost', 'https://tauri.localhost', 'http://localhost:1420']);
@@ -25,8 +29,9 @@ const CLOSE = { replaced: 4000, kicked: 4401, full: 4403, noRoom: 4404, taken: 4
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/community/')) return community(request, env, ORIGINS);
     const id = /^\/room\/([0-9a-f]{64})$/.exec(pathname)?.[1];
-    if (!id) return new Response('Draw Studio 같이 그리기 서버예요.', { status: pathname === '/' ? 200 : 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (!id) return new Response('Draw Studio 서버예요.', { status: pathname === '/' ? 200 : 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only', { status: 426 });
     if (!ORIGINS.has(request.headers.get('Origin') ?? '')) return new Response('Forbidden', { status: 403 });
     return env.ROOMS.get(env.ROOMS.idFromName(id)).fetch(request);

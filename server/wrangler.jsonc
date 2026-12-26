@@ -3,7 +3,16 @@
   "name": "draw-studio-room",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "COMMUNITY", "class_name": "Community" },
+      { "name": "PICTURES", "class_name": "Pictures" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Community", "Pictures"] }
+  ],
   "workers_dev": true
 }
