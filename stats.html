@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Draw Studio 통계</title>
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.tiles { display: grid; grid-template-columns: 1.25fr 1fr 1fr; margin: 28px 0 0; padding: 0; }
+.tiles > div { padding: 2px 16px; border-left: 1px solid var(--line); }
+.tiles > div:first-child { padding-left: 0; border: 0; }
+.tiles dt, .tiles dd + dd { font-weight: 400; font-size: 14px; color: var(--soft); }
+.tiles dd { margin: 0; color: var(--ink); }
+.tiles .big { font-size: clamp(30px, 8vw, 42px); font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; }
+.tiles small { margin-left: 2px; font-size: 16px; font-weight: 600; }
+.chart { margin: 28px 0 0; }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.chart figcaption span { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 132px; margin-top: 8px; padding: 0 28px 0 0; border-bottom: 1px solid var(--line); }
+.plot::before { content: ""; position: absolute; inset: 12px 28px auto 0; border-top: 1px dashed var(--line); }
+.plot i { position: absolute; right: 0; top: 2px; width: 24px; font: 12px/20px inherit; font-size: 12px; font-style: normal; color: var(--soft); text-align: right; }
+.plot button { position: relative; flex: 1; max-width: 26px; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.plot button::after { content: ""; position: absolute; inset: auto 0 0; height: calc((100% - 12px) * var(--v)); border-radius: 4px 4px 0 0; background: var(--link); opacity: 0.62; }
+.plot button:hover::after, .plot button[aria-pressed="true"]::after { opacity: 1; }
+.ends { display: flex; justify-content: space-between; padding-right: 28px; color: var(--soft); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: right; }
+th { font-weight: 500; color: var(--soft); }
+th:first-child, td:first-child { text-align: left; }
+details { margin-top: 20px; }
+.note { color: var(--soft); font-size: 15px; }
+.off { display: flex; align-items: center; gap: 10px; margin-top: 36px; }
+.off input { width: 20px; height: 20px; accent-color: var(--link); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Draw Studio 통계</h1>
+<dl class="tiles">
+  <div><dt>앱 다운로드</dt><dd class="big" id="downloads">…</dd><dd id="split"></dd></div>
+  <div><dt>오늘 사이트</dt><dd class="big" id="site">…</dd><dd id="site-all"></dd></div>
+  <div><dt>오늘 웹앱</dt><dd class="big" id="app">…</dd><dd id="app-all"></dd></div>
+</dl>
+
+<h2>웹 접속</h2>
+<p class="note" id="web-note">불러오는 중이에요.</p>
+<div id="charts"></div>
+<details id="days" hidden><summary>날짜별로 보기</summary>
+<table><thead><tr><th>날짜</th><th>사이트</th><th>웹앱</th><th>연 횟수</th><th>받기 누름</th></tr></thead><tbody></tbody></table></details>
+
+<h2>버전별 다운로드</h2>
+<p class="note" id="app-note">불러오는 중이에요.</p>
+<table id="versions" hidden><thead><tr><th>버전</th><th>안드로이드</th><th>윈도우</th><th>합계</th></tr></thead><tbody></tbody></table>
+
+<label class="off"><input type="checkbox" id="off"> 이 기기는 접속 통계에서 빼기</label>
+<p><a href="index.html">Draw Studio 소개</a></p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props);
+const n = (v) => v.toLocaleString('ko-KR');
+const big = (id, v, unit) => $(id).replaceChildren(n(v), el('small', unit));
+const row = (cells) => { const r = el('tr'); r.append(...cells.map((c) => el('td', typeof c === 'number' ? n(c) : c))); return r; };
+const date = (day) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
+
+async function downloads() {
+  const releases = await (await ok(fetch('https://api.github.com/repos/bidulgi09/draw-studio-site/releases?per_page=100'))).json();
+  const of = (r, end) => r.assets.filter((a) => a.name.endsWith(end)).reduce((s, a) => s + a.download_count, 0);
+  const list = releases.map((r) => ({ name: r.tag_name.replace('v', ''), apk: of(r, '.apk'), win: of(r, '.zip') })).filter((r) => r.apk + r.win);
+  const apk = list.reduce((s, r) => s + r.apk, 0), win = list.reduce((s, r) => s + r.win, 0);
+  big('downloads', apk + win, '번');
+  $('split').textContent = `안드로이드 ${n(apk)}, 윈도우 ${n(win)}`;
+  $('versions').tBodies[0].replaceChildren(...list.map((r) => row([r.name, r.apk, r.win, r.apk + r.win])));
+  $('versions').hidden = false;
+  $('app-note').textContent = 'GitHub가 파일을 받은 횟수를 센 거예요. 한 사람이 새 버전을 받을 때마다 늘어나요.';
+}
+
+async function visits() {
+  const data = await (await ok(fetch('https://draw-studio-stats.bidulgi09.workers.dev/data'))).json();
+  const at = (day, kind) => data.days.find((d) => d.day === day && d.kind === kind) ?? { opens: 0, people: 0 };
+  for (const kind of ['site', 'app']) {
+    big(kind, at(data.today, kind).people, '명');
+    $(`${kind}-all`).textContent = `지금까지 ${n(data.total.find((t) => t.kind === kind)?.people ?? 0)}명`;
+  }
+  if (!data.since) return ($('web-note').textContent = '세기 시작했어요. 아직 들어온 사람이 없어요.');
+  // 세기 전 날짜는 0명이 아니라 모르는 날이라 그리지 않는다.
+  const days = [];
+  for (let t = Date.parse(data.today); days.length < 30 && t >= Date.parse(data.since); t -= 864e5) days.unshift(new Date(t).toISOString().slice(0, 10));
+  $('web-note').textContent = `${date(data.since)}부터 셌어요. 같은 브라우저는 하루에 한 명으로 세요.`;
+  const open = document.activeElement?.dataset?.day;
+  $('charts').replaceChildren(chart('소개 사이트', days, (d) => at(d, 'site'), data.today), chart('웹앱', days, (d) => at(d, 'app'), data.today));
+  if (open) document.querySelector(`[data-day="${open}"]`)?.focus();
+  $('days').querySelector('tbody').replaceChildren(...days.toReversed().map((d) => row([date(d), at(d, 'site').people, at(d, 'app').people, at(d, 'site').opens + at(d, 'app').opens, at(d, 'apk').opens + at(d, 'win').opens])));
+  $('days').hidden = false;
+}
+
+function chart(name, days, at, today) {
+  const max = Math.max(1, ...days.map((d) => at(d).people));
+  const say = (d) => `${d === today ? '오늘' : date(d)} ${n(at(d).people)}명, ${n(at(d).opens)}번 열림`;
+  const figure = el('figure', '', { className: 'chart' }), head = el('figcaption'), read = el('span', say(today)), plot = el('div', '', { className: 'plot' });
+  head.append(el('strong', name), read);
+  const bars = days.map((d) => {
+    const bar = el('button', '', { type: 'button', ariaLabel: say(d), ariaPressed: String(d === today) });
+    bar.dataset.day = d;
+    bar.style.setProperty('--v', at(d).people / max);
+    const show = () => { read.textContent = say(d); for (const b of bars) b.ariaPressed = String(b === bar); };
+    bar.onpointerenter = bar.onfocus = bar.onclick = show;
+    return bar;
+  });
+  plot.append(el('i', n(max)), ...bars);
+  const ends = el('div', '', { className: 'ends' });
+  if (days.length > 7) ends.append(el('span', date(days[0])), el('span', '오늘'));
+  figure.append(head, plot, ends);
+  return figure;
+}
+
+async function ok(request) { const r = await request; if (!r.ok) throw new Error(r.status); return r; }
+function load() {
+  downloads().catch(() => { $('app-note').textContent = 'GitHub에서 횟수를 받지 못했어요. 한 시간 뒤에 다시 열어 주세요.'; if ($('downloads').textContent === '…') $('downloads').textContent = '-'; });
+  visits().catch(() => { $('web-note').textContent = '접속 통계 서버에 연결하지 못했어요.'; for (const id of ['site', 'app']) if ($(id).textContent === '…') $(id).textContent = '-'; });
+}
+load();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+const saved = () => JSON.parse(localStorage.getItem('ds-count') ?? '{}');
+$('off').checked = !!saved().off;
+$('off').onchange = () => localStorage.setItem('ds-count', JSON.stringify({ ...saved(), off: $('off').checked }));
+</script>
+</body>
+</html>
