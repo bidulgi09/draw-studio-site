@@ -2,16 +2,17 @@
 // 설치한 앱에는 들어가지 않는다(scripts/build-web.mjs가 웹앱에만 넣는다). 세는 곳은 stats-server/worker.js.
 (() => {
   if (location.hostname !== 'bidulgi09.github.io' || navigator.webdriver) return;
-  const KEY = 'ds-count'; // { site: 마지막으로 센 날, off: 이 기기는 세지 않음 }
+  const SEEN = 'ds-seen'; // { site: 마지막으로 센 날 }
+  const read = (key) => JSON.parse(localStorage.getItem(key) ?? '{}');
 
   const count = (kind) => {
     let who = 0;
     try {
-      const seen = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      if (seen.off) return;
+      if (read('ds-count').off) return; // 통계 페이지에서 이 기기를 뺐다
+      const seen = read(SEEN);
       const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
       who = !seen[kind] ? 2 : seen[kind] !== day ? 1 : 0;
-      if (who) localStorage.setItem(KEY, JSON.stringify({ ...seen, [kind]: day }));
+      if (who) localStorage.setItem(SEEN, JSON.stringify({ ...seen, [kind]: day }));
     } catch {
       // 저장을 막은 브라우저. 연 횟수만 센다.
     }

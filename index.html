@@ -152,5 +152,9 @@
   <a href="https://github.com/bidulgi09/draw-studio-site/issues">문제 알리기</a>
 </footer>
 <script src="sky.js" defer></script>
+<script>
+// 짧은 주소(drawstudio.pages.dev)는 이 페이지를 안에 띄운다. 다른 데로 가는 링크는 창 전체를 옮긴다.
+if (self !== top) for (const a of document.querySelectorAll('footer a, a[href="app/"], a[href^="https:"]')) a.target = '_top';
+</script>
 </body>
 </html>
