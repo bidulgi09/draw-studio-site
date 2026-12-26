@@ -1,1 +1,0 @@
-var e=`https://bidulgi09.github.io`,t=`https://drawstudio.pages.dev`,n=`${e}/draw-studio-site/app/`,r=`${t}/app/`,i=`#move`;export{n as a,e as i,t as n,r,i as t};

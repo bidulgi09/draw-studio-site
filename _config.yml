@@ -1,0 +1,2 @@
+# 저장소에만 두고 사이트에는 올리지 않는 것
+exclude: [AGENTS.md, CLAUDE.md, README.md, server, stats-server]

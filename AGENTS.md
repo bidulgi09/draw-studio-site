@@ -10,7 +10,7 @@ Draw Studio의 소개 사이트(GitHub Pages)다. `main`에 들어간 것은 곧
 | `server/` | 같이 그리기 서버(Cloudflare Worker). `main`에 올리면 저절로 배포된다 |
 | `stats.html`, `stats-server/` | 접속 통계 페이지와 서버. 서버의 사본이 `bidulgi09/draw-studio-stats`에 있고, 그쪽에 올려야 배포된다 |
 
-사람들에게 보이는 주소는 `https://drawstudio.pages.dev`다. 클라우드플레어 Pages가 이 저장소의 GitHub Pages를 그대로 보여 주므로, `main`에 올리면 두 주소가 함께 바뀐다. 웹앱의 그림은 주소마다 따로 브라우저에 저장되니, 예전 주소(`bidulgi09.github.io/draw-studio-site`)도 계속 열려 있어야 한다.
+사람들에게 보이는 주소는 `https://drawstudio.pages.dev`다. 클라우드플레어 Pages가 이 저장소의 GitHub Pages를 그대로 보여 주므로, `main`에 올리면 두 주소가 함께 바뀐다. 웹앱의 그림은 주소마다 따로 브라우저에 저장되니, GitHub Pages도 계속 켜 둬야 한다. 사이트에 올라가는 파일에는 GitHub Pages 주소를 적지 않는다. `_config.yml`에 적은 파일은 사이트에 올라가지 않는다.
 
 ## 인스타그램에 올리기
 

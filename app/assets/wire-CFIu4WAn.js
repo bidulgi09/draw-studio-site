@@ -1,0 +1,1 @@
+var e=`https://drawstudio.pages.dev`,t=`${e}/app/`,n=`e9f0e2d68b4a8298b6ab9814d725edfe6fa9dc3c590562bdaef2058d39605138`;export{t as n,n as r,e as t};

@@ -7,7 +7,7 @@
 <meta name="description" content="브러시, 레이어, 만화 도구, 애니메이션을 갖춘 무료 그림 앱이에요. 윈도우판은 내려받는 크기가 2MB예요.">
 <meta property="og:title" content="Draw Studio">
 <meta property="og:description" content="윈도우와 안드로이드에서 쓰는 가벼운 무료 그림 앱">
-<meta property="og:image" content="https://bidulgi09.github.io/draw-studio-site/images/og.png">
+<meta property="og:image" content="https://drawstudio.pages.dev/images/og.png">
 <meta property="og:url" content="https://drawstudio.pages.dev/">
 <link rel="canonical" href="https://drawstudio.pages.dev/">
 <link rel="icon" href="images/icon.png">
@@ -154,10 +154,8 @@
 </footer>
 <script src="sky.js" defer></script>
 <script>
-// 짧은 주소가 이 페이지를 안에 띄우던 때의 화면이 남아 있으면, 다른 데로 가는 링크는 창 전체를 옮긴다.
-if (self !== top) for (const a of document.querySelectorAll('footer a, a[href="app/"], a[href^="https:"]')) a.target = '_top';
 // 예전 주소로 들어온 사람은 짧은 주소로 보낸다. 짧은 주소가 열리지 않으면 여기서 그대로 보여 준다.
-if (location.hostname === 'bidulgi09.github.io') {
+if (location.hostname.endsWith('.github.io')) {
   fetch('https://drawstudio.pages.dev/app/manifest.webmanifest', { signal: AbortSignal.timeout(4000), cache: 'no-store' })
     .then((r) => r.ok && !r.redirected && r.json())
     .then((m) => m.name === 'Draw Studio', () => false)
