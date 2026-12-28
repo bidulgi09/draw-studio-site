@@ -1,6 +1,6 @@
 # Draw Studio 서버
 
-[Draw Studio](https://drawstudio.pages.dev/)의 작은 서버예요. 친구와 같이 그릴 때 방장과 친구의 기기를 서로 찾아 주고(`worker.js`), 그림·팁·브러시를 나누는 커뮤니티를 맡아요(`community.js`).
+[Draw Studio](https://drawstudio.pages.dev/)의 작은 서버예요. 친구와 같이 그릴 때 방장과 친구의 기기를 서로 찾아 주고(`worker.js`), 그림·팁·브러시·3D 모델을 나누는 커뮤니티를 맡아요(`community.js`).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bidulgi09/draw-studio-site/tree/main/server)
 
@@ -12,6 +12,7 @@
 ## 커뮤니티
 
 - 글과 그림은 Durable Object의 SQLite에 넣어요. 카드를 등록해야 하는 저장소는 쓰지 않아요. 저장 공간이 4.3GB를 넘으면 새 글을 받지 않아요.
+- 3D 모델은 4MB까지, 한 사람이 하루에 3개까지 올릴 수 있어요. 제목·내용·닉네임으로 찾을 수 있어요.
 - 이메일이나 이름은 받지 않아요. 닉네임과, 기기가 만든 코드의 해시만 저장해요.
 - 신고가 3번 쌓인 글은 저절로 숨겨지고, 운영자가 앱의 커뮤니티 → 내 정보 → 신고 확인하기에서 되살리거나 지워요.
 - 운영자는 정해진 코드로 들어온 사람이에요. 코드를 바꾸려면 `community.js`의 `ADMIN_HASH`에 `draw-studio-community:코드(줄표 없이 25자)`의 SHA-256을 적어요. 코드 자체는 어디에도 올리지 마세요.

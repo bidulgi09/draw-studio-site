@@ -1,18 +1,19 @@
 /**
- * Draw Studio 커뮤니티: 그림, 팁, 브러시를 올리고 이야기하는 게시판(Cloudflare Workers).
+ * Draw Studio 커뮤니티: 그림, 팁, 브러시, 3D 모델을 올리고 이야기하는 게시판(Cloudflare Workers).
  *
  * 돈이 들지 않게 무료 한도 안에서만 돈다. 카드를 등록해야 하는 R2는 쓰지 않고, 글과 그림을 Durable Object의 SQLite에 넣는다.
  * - Community 하나: 사람, 글, 댓글, 신고, 목록에 보이는 작은 그림
- * - Pictures 여럿: 큰 그림. 하나에 1GB까지라서 글 500개마다 나눈다
+ * - Pictures 여럿: 큰 그림과 3D 모델. 하나에 1GB까지라서 그림은 글 500개, 모델은 글 200개마다 나눈다
  *
  * 가입은 닉네임만 받는다. 기기가 만든 코드(125비트)의 해시로 사람을 알아보고, 코드는 저장하지 않는다.
  * 운영자는 정해진 코드로 들어온 1번 사람이다(ADMIN_HASH).
  *
  * 앱과 주고받는 것(앱 쪽은 src/community/api.ts)
- * - GET  /community/list?kind=&sort=new|hot&by=&before=   [글 목록 JSON의 길이 4바이트][JSON][작은 그림들]
+ * - GET  /community/list?kind=&sort=new|hot&by=&q=&before=   [글 목록 JSON의 길이 4바이트][JSON][작은 그림들]
  * - GET  /community/post/번호      글과 댓글
  * - GET  /community/picture/번호   큰 그림
  * - GET  /community/brush/번호     브러시 파일
+ * - GET  /community/model/번호     3D 모델 묶음(ZIP)
  * - POST /community/write          글쓰기(FormData)
  * - POST /community/do             그 밖의 일. {"code", "act", …}
  * 미리 묻는 요청(preflight)으로 한도를 두 배 쓰지 않게, POST도 단순 요청으로만 받는다.
@@ -22,12 +23,14 @@
 const ADMIN_HASH = '0ca8fd5ea790eb1d410cf257c9fd640378365b9c2de92dab2410d68f01b9d1e1';
 const ADMIN = 1;
 
-const KINDS = ['art', 'tip', 'brush'];
+const KINDS = ['art', 'tip', 'brush', 'model'];
 export const LIMITS = {
   nick: 12, title: 40, body: 4000, comment: 500, reason: 200,
-  picture: 900_000, thumb: 60_000, brush: 64_000,
+  picture: 900_000, thumb: 60_000, brush: 64_000, model: 4_000_000,
+  /** 찾는 말의 글자 수와 낱말 수 */
+  find: 40, words: 5,
   /** 한 사람이 하루에 할 수 있는 수 */
-  day: { post: 10, comment: 100, like: 500, report: 30, rename: 5 },
+  day: { post: 10, model: 3, comment: 100, like: 500, report: 30, rename: 5 },
   /** 한 인터넷 주소에서 하루에 만들 수 있는 닉네임 */
   joins: 5,
   /** 이만큼 신고가 쌓이면 운영자가 볼 때까지 숨긴다 */
@@ -37,6 +40,9 @@ export const LIMITS = {
 };
 const PAGE = 24;
 const BUCKET = 500;
+const MODEL_BUCKET = 200;
+/** SQLite의 한 칸에는 2MB까지 들어간다. 모델은 잘라서 넣는다 */
+const PART = 1_500_000;
 const DAY = 864e5;
 
 /** 글의 상태 */
@@ -78,6 +84,16 @@ async function pictureOf(form, name, max) {
   return bytes;
 }
 
+/** 앱이 만든 3D 모델 묶음(ZIP)인지 본다. 안에 든 것은 받는 앱이 살핀다. */
+async function modelOf(form) {
+  const file = form.get('model');
+  if (!file || typeof file === 'string') throw new Refusal('3D 모델을 골라 주세요.');
+  if (file.size > LIMITS.model) throw new Refusal('3D 모델이 너무 커요.', 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 3 || bytes[3] !== 4) throw new Refusal('올릴 수 없는 3D 모델이에요.');
+  return bytes;
+}
+
 /** worker.js가 /community/ 로 오는 요청을 넘긴다. origins에 없는 웹페이지는 글을 쓰지 못한다. */
 export async function community(request, env, origins) {
   const origin = request.headers.get('Origin') ?? '';
@@ -102,16 +118,20 @@ export async function community(request, env, origins) {
 }
 
 const bucket = (env, id) => env.PICTURES.get(env.PICTURES.idFromName(`p${Math.floor(id / BUCKET)}`));
+const modelBucket = (env, id) => env.PICTURES.get(env.PICTURES.idFromName(`m${Math.floor(id / MODEL_BUCKET)}`));
 
-/** 큰 그림을 넣어 두는 곳 */
+/** 큰 그림과 3D 모델을 넣어 두는 곳. 주소가 model/번호면 모델이다 */
 export class Pictures {
   constructor(ctx) {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS picture (id INTEGER PRIMARY KEY, data BLOB NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS part (id INTEGER, n INTEGER, data BLOB NOT NULL, PRIMARY KEY (id, n))');
   }
 
   async fetch(request) {
-    const id = Number(new URL(request.url).pathname.slice(1));
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/model/')) return this.model(request, Number(pathname.slice(7)));
+    const id = Number(pathname.slice(1));
     if (request.method === 'PUT') {
       this.sql.exec('INSERT OR REPLACE INTO picture VALUES (?, ?)', id, await request.arrayBuffer());
       return new Response(null, { status: 204 });
@@ -125,6 +145,17 @@ export class Pictures {
     const data = new Uint8Array(row.data);
     // 지운 그림이 오래 남지 않게 하루만 기억하게 한다. 그림 주소를 바로 열어도 그림일 뿐이게 막아 둔다.
     return new Response(data, { headers: { 'content-type': imageType(data), 'cache-control': 'public, max-age=86400', 'content-security-policy': "default-src 'none'; sandbox" } });
+  }
+
+  async model(request, id) {
+    if (request.method !== 'GET') this.sql.exec('DELETE FROM part WHERE id = ?', id);
+    if (request.method === 'PUT') {
+      const data = await request.arrayBuffer();
+      for (let n = 0; n * PART < data.byteLength; n++) this.sql.exec('INSERT INTO part VALUES (?, ?, ?)', id, n, data.slice(n * PART, (n + 1) * PART));
+    }
+    if (request.method !== 'GET') return new Response(null, { status: 204 });
+    const parts = this.sql.exec('SELECT data FROM part WHERE id = ? ORDER BY n', id).toArray();
+    return parts.length ? new Response(new Blob(parts.map((p) => p.data))) : new Response(null, { status: 404 });
   }
 }
 
@@ -170,6 +201,7 @@ export class Community {
         if (what === 'list') return this.list(url.searchParams);
         if (what === 'post') return Response.json(this.post(Number(id)), NO_STORE);
         if (what === 'brush') return this.brush(Number(id));
+        if (what === 'model') return await this.model(Number(id));
       } else if (request.method === 'POST') {
         if (what === 'write') return Response.json(await this.write(await request.formData()), NO_STORE);
         if (what === 'do') return await this.act(JSON.parse(await request.text()), request.headers.get('CF-Connecting-IP') ?? '');
@@ -192,6 +224,13 @@ export class Community {
     const [likes, id] = (params.get('before') ?? '').split('.').map(Number);
     const where = [by ? 'person = ?' : 'kind = ?'];
     const values = [by ?? kind];
+    // 3D 모델이 생기기 전의 앱(0.1.23까지)은 모르는 종류가 목록에 섞이면 멈춘다. 새 앱만 all을 보낸다.
+    if (by && !params.get('all')) where.push("kind <> 'model'");
+    const q = clean(params.get('q'), LIMITS.find);
+    for (const word of q.split(' ').filter(Boolean).slice(0, LIMITS.words)) {
+      where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR nick LIKE ? ESCAPE '\\')");
+      values.push(...Array(3).fill(`%${word.replace(/[\\%_]/g, '\\$&')}%`));
+    }
     // 숨긴 글은 쓴 사람과 운영자에게만 보인다.
     if (viewer?.id === by || viewer?.id === ADMIN) where.push(`state <> ${SENDING}`);
     else where.push(`state = ${SHOWN}`);
@@ -205,7 +244,7 @@ export class Community {
     );
     const page = found.slice(0, PAGE);
     const last = page.at(-1);
-    return packed(page, { next: found.length > PAGE ? `${last.likes}.${last.id}` : null });
+    return packed(page, { next: found.length > PAGE ? `${last.likes}.${last.id}` : null, ...(q && { q }) });
   }
 
   post(id, viewer = null) {
@@ -225,6 +264,14 @@ export class Community {
     if (!row?.brush) throw new Refusal('지워졌거나 볼 수 없는 브러시예요.', 404);
     this.sql.exec('UPDATE post SET saves = saves + 1 WHERE id = ?', id);
     return new Response(row.brush, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+
+  async model(id) {
+    const row = this.row("SELECT id FROM post WHERE id = ? AND kind = 'model' AND state = 0", id);
+    const found = row && (await modelBucket(this.env, id).fetch(`https://pictures/model/${id}`));
+    if (!found?.ok) throw new Refusal('지워졌거나 볼 수 없는 3D 모델이에요.', 404);
+    this.sql.exec('UPDATE post SET saves = saves + 1 WHERE id = ?', id);
+    return new Response(found.body, { headers: { 'content-type': 'application/zip', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; sandbox" } });
   }
 
   // ── 쓰기 ─────────────────────────────────────────
@@ -277,12 +324,14 @@ export class Community {
     if (!title) throw new Refusal('제목을 적어 주세요.');
     const picture = kind === 'brush' ? null : await pictureOf(form, 'picture', LIMITS.picture);
     const thumb = await pictureOf(form, 'thumb', LIMITS.thumb);
-    if (kind === 'art' && !picture) throw new Refusal('그림을 골라 주세요.');
+    if ((kind === 'art' || kind === 'model') && !picture) throw new Refusal('그림을 골라 주세요.');
     if (kind === 'tip' && !body) throw new Refusal('내용을 적어 주세요.');
     if (picture && !thumb) throw new Refusal('올릴 수 없는 그림이에요.');
     const brush = kind === 'brush' ? readBrush(form.get('brush')) : null;
-    const size = (picture?.length ?? 0) + (thumb?.length ?? 0) + (brush?.length ?? 0) + body.length * 3;
+    const model = kind === 'model' ? await modelOf(form) : null;
+    const size = (picture?.length ?? 0) + (thumb?.length ?? 0) + (brush?.length ?? 0) + (model?.length ?? 0) + body.length * 3;
     if ((this.row("SELECT value FROM note WHERE key = 'total'")?.value ?? 0) + size > LIMITS.total) throw new Refusal('커뮤니티의 저장 공간이 가득 찼어요. 운영자가 자리를 만들 때까지 기다려 주세요.', 507);
+    if (model) this.often(person, 'model');
     this.often(person, 'post');
     // 예전에 올리다 끊긴 것을 치운다.
     for (const left of this.rows('SELECT * FROM post WHERE person = ? AND state = ? AND created < ?', person.id, SENDING, this.now() - 3600e3)) await this.erase(left);
@@ -296,6 +345,10 @@ export class Community {
       try {
         const put = await bucket(this.env, id).fetch(`https://pictures/${id}`, { method: 'PUT', body: picture });
         if (!put.ok) throw new Error(`그림을 넣지 못함: ${put.status}`);
+        if (model) {
+          const kept = await modelBucket(this.env, id).fetch(`https://pictures/model/${id}`, { method: 'PUT', body: model });
+          if (!kept.ok) throw new Error(`모델을 넣지 못함: ${kept.status}`);
+        }
       } catch (e) {
         await this.erase(this.row('SELECT * FROM post WHERE id = ?', id)).catch(console.error);
         throw e;
@@ -309,10 +362,11 @@ export class Community {
     this.sql.exec("INSERT INTO note VALUES ('total', max(0, ?)) ON CONFLICT DO UPDATE SET value = max(0, value + ?)", size, size);
   }
 
-  /** 글과 거기 딸린 것을 모두 지운다. 그림을 먼저 지워, 주인 없는 그림이 남지 않게 한다. */
+  /** 글과 거기 딸린 것을 모두 지운다. 그림과 모델을 먼저 지워, 주인 없는 그림이 남지 않게 한다. */
   async erase(post) {
     if (!post) return;
     if (post.w || post.state === SENDING) await bucket(this.env, post.id).fetch(`https://pictures/${post.id}`, { method: 'DELETE' });
+    if (post.kind === 'model') await modelBucket(this.env, post.id).fetch(`https://pictures/model/${post.id}`, { method: 'DELETE' });
     for (const { id } of this.rows('SELECT id FROM comment WHERE post = ?', post.id)) this.sql.exec("DELETE FROM report WHERE what = 'comment' AND id = ?", id);
     this.sql.exec('DELETE FROM comment WHERE post = ?', post.id);
     this.sql.exec("DELETE FROM report WHERE what = 'post' AND id = ?", post.id);
@@ -339,7 +393,7 @@ export class Community {
     const done = (more) => Response.json({ ...more }, NO_STORE);
 
     if (act === 'me') return done({ ...me, ...(me.admin && this.state()) });
-    if (act === 'mine') return this.list(new URLSearchParams({ by: String(person.id), before: String(ask.before ?? '') }), person);
+    if (act === 'mine') return this.list(new URLSearchParams({ by: String(person.id), before: String(ask.before ?? ''), ...(ask.all && { all: '1' }) }), person);
     if (act === 'post') return done({ ...this.post(Number(ask.id), person), liked: !!this.row('SELECT 1 FROM likes WHERE person = ? AND post = ?', person.id, Number(ask.id)) });
     if (act === 'rename') {
       const nick = this.nick(ask.nick, person);
@@ -420,7 +474,7 @@ export class Community {
   }
 
   async eraseAll(person) {
-    for (const post of this.rows('SELECT id, w, state, size FROM post WHERE person = ?', person)) await this.erase(post);
+    for (const post of this.rows('SELECT id, kind, w, state, size FROM post WHERE person = ?', person)) await this.erase(post);
     for (const { id, post } of this.rows('SELECT id, post FROM comment WHERE person = ?', person)) {
       this.sql.exec("DELETE FROM report WHERE what = 'comment' AND id = ?", id);
       this.sql.exec('DELETE FROM comment WHERE id = ?', id);
@@ -497,6 +551,7 @@ function readBrush(text) {
 /** 목록에 보일 것만 고른다. */
 const open = (r) => ({
   id: r.id, kind: r.kind, person: r.person, nick: r.nick, title: r.title, created: r.created, likes: r.likes, comments: r.comments, saves: r.saves, w: r.w, h: r.h,
+  ...(r.kind === 'model' && { size: r.size }),
   ...(r.state !== SHOWN && { hidden: true }),
 });
 
