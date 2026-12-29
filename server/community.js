@@ -14,6 +14,7 @@
  * - GET  /community/picture/번호   큰 그림
  * - GET  /community/brush/번호     브러시 파일
  * - GET  /community/model/번호     3D 모델 묶음(ZIP)
+ * - GET  /community/reviews?before=  소개 페이지의 후기(사이트의 reviews.js가 부른다)
  * - POST /community/write          글쓰기(FormData)
  * - POST /community/do             그 밖의 일. {"code", "act", …}
  * 미리 묻는 요청(preflight)으로 한도를 두 배 쓰지 않게, POST도 단순 요청으로만 받는다.
@@ -25,12 +26,12 @@ const ADMIN = 1;
 
 const KINDS = ['art', 'tip', 'brush', 'model'];
 export const LIMITS = {
-  nick: 12, title: 40, body: 4000, comment: 500, reason: 200,
+  nick: 12, title: 40, body: 4000, comment: 500, review: 500, device: 30, reason: 200,
   picture: 900_000, thumb: 60_000, brush: 64_000, model: 4_000_000,
   /** 찾는 말의 글자 수와 낱말 수 */
   find: 40, words: 5,
   /** 한 사람이 하루에 할 수 있는 수 */
-  day: { post: 10, model: 3, comment: 100, like: 500, report: 30, rename: 5 },
+  day: { post: 10, model: 3, comment: 100, review: 10, like: 500, report: 30, rename: 5 },
   /** 한 인터넷 주소에서 하루에 만들 수 있는 닉네임 */
   joins: 5,
   /** 이만큼 신고가 쌓이면 운영자가 볼 때까지 숨긴다 */
@@ -39,6 +40,7 @@ export const LIMITS = {
   total: 4_300_000_000,
 };
 const PAGE = 24;
+const REVIEWS = 10;
 const BUCKET = 500;
 const MODEL_BUCKET = 200;
 /** SQLite의 한 칸에는 2MB까지 들어간다. 모델은 잘라서 넣는다 */
@@ -176,8 +178,11 @@ export class Community {
         state INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0)`,
       'CREATE INDEX IF NOT EXISTS comment_post ON comment (post, id)',
       'CREATE INDEX IF NOT EXISTS comment_person ON comment (person)',
+      // 후기는 한 사람이 하나만 남긴다
+      `CREATE TABLE IF NOT EXISTS review (id INTEGER PRIMARY KEY AUTOINCREMENT, person INTEGER NOT NULL UNIQUE, stars INTEGER NOT NULL, body TEXT NOT NULL, device TEXT NOT NULL, created INTEGER NOT NULL,
+        state INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0)`,
       'CREATE TABLE IF NOT EXISTS likes (person INTEGER, post INTEGER, PRIMARY KEY (person, post)) WITHOUT ROWID',
-      // what: 'post' 또는 'comment'
+      // what: 'post', 'comment', 'review'
       'CREATE TABLE IF NOT EXISTS report (what TEXT, id INTEGER, person INTEGER, reason TEXT, created INTEGER, PRIMARY KEY (what, id, person)) WITHOUT ROWID',
       // 하루 동안만 남기는 셈. who는 사람 번호이거나, 그날만 쓰는 값으로 만든 인터넷 주소의 해시
       'CREATE TABLE IF NOT EXISTS used (day INTEGER, who TEXT, act TEXT, n INTEGER, PRIMARY KEY (day, who, act)) WITHOUT ROWID',
@@ -200,6 +205,7 @@ export class Community {
       if (request.method === 'GET') {
         if (what === 'list') return this.list(url.searchParams);
         if (what === 'post') return Response.json(this.post(Number(id)), NO_STORE);
+        if (what === 'reviews') return Response.json(this.reviews(Number(url.searchParams.get('before'))), NO_STORE);
         if (what === 'brush') return this.brush(Number(id));
         if (what === 'model') return await this.model(Number(id));
       } else if (request.method === 'POST') {
@@ -256,6 +262,17 @@ export class Community {
       ...open(row),
       body: row.body,
       talk: comments.map((c) => ({ id: c.id, person: c.person, nick: c.nick, body: c.body, created: c.created, ...(c.state !== SHOWN && { hidden: true }) })),
+    };
+  }
+
+  /** 새것부터 열 개씩. 별점의 평균과 수는 첫 쪽에만 붙인다. */
+  reviews(before = 0) {
+    const found = this.rows(`SELECT review.*, nick FROM review JOIN person ON person.id = review.person WHERE state = 0 ${before > 0 ? 'AND review.id < ?' : ''} ORDER BY review.id DESC LIMIT ${REVIEWS + 1}`, ...(before > 0 ? [before] : []));
+    const page = found.slice(0, REVIEWS);
+    return {
+      reviews: page.map(({ id, person, nick, stars, body, device, created }) => ({ id, person, nick, stars, body, device, created })),
+      next: found.length > REVIEWS ? page.at(-1).id : null,
+      ...(!(before > 0) && this.row('SELECT count(*) AS count, avg(stars) AS average FROM review WHERE state = 0')),
     };
   }
 
@@ -380,7 +397,7 @@ export class Community {
   }
 
   target(what, id) {
-    const row = (what === 'post' || what === 'comment') && this.row(`SELECT * FROM ${what} WHERE id = ?`, Number(id));
+    const row = ['post', 'comment', 'review'].includes(what) && this.row(`SELECT * FROM ${what} WHERE id = ?`, Number(id));
     if (!row) throw new Refusal('이미 지워졌어요.', 404);
     return row;
   }
@@ -422,14 +439,33 @@ export class Community {
       this.recount(post);
       return done(this.post(post, person));
     }
+    if (act === 'review') {
+      this.writer(person);
+      const stars = Number(ask.stars);
+      const body = clean(ask.body, LIMITS.review, true);
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new Refusal('별점을 골라 주세요.');
+      if (!body) throw new Refusal('후기를 적어 주세요.');
+      this.often(person, 'review');
+      // 다시 쓰면 고친다. 숨겨진 것은 고쳐도 숨겨진 채이고, 운영자가 괜찮다고 한 것도 고치면 다시 신고를 받는다.
+      this.sql.exec(
+        `INSERT INTO review (person, stars, body, device, created) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (person) DO UPDATE SET stars = excluded.stars, body = excluded.body, device = excluded.device, checked = 0`,
+        person.id, stars, body, clean(ask.device, LIMITS.device), this.now(),
+      );
+      return done({ ...this.reviews(), hidden: this.row('SELECT state FROM review WHERE person = ?', person.id).state !== SHOWN });
+    }
+    if (act === 'myreview') {
+      const row = this.row('SELECT id, stars, body, device, state FROM review WHERE person = ?', person.id);
+      return done({ review: row ? { id: row.id, stars: row.stars, body: row.body, device: row.device, ...(row.state !== SHOWN && { hidden: true }) } : null });
+    }
     if (act === 'remove') {
       const row = this.target(ask.what, ask.id);
       if (row.person !== person.id && !me.admin) throw new Refusal('내가 쓴 것만 지울 수 있어요.', 403);
       if (ask.what === 'post') await this.erase(row);
       else {
-        this.sql.exec("DELETE FROM report WHERE what = 'comment' AND id = ?", row.id);
-        this.sql.exec('DELETE FROM comment WHERE id = ?', row.id);
-        this.recount(row.post);
+        this.sql.exec('DELETE FROM report WHERE what = ? AND id = ?', ask.what, row.id);
+        this.sql.exec(`DELETE FROM ${ask.what} WHERE id = ?`, row.id);
+        if (ask.what === 'comment') this.recount(row.post);
       }
       return done();
     }
@@ -480,6 +516,7 @@ export class Community {
       this.sql.exec('DELETE FROM comment WHERE id = ?', id);
       this.recount(post);
     }
+    for (const { id } of this.rows('DELETE FROM review WHERE person = ? RETURNING id', person)) this.sql.exec("DELETE FROM report WHERE what = 'review' AND id = ?", id);
     for (const { post } of this.rows('SELECT post FROM likes WHERE person = ?', person)) this.sql.exec('UPDATE post SET likes = max(0, likes - 1) WHERE id = ?', post);
     this.sql.exec('DELETE FROM likes WHERE person = ?', person);
     this.sql.exec('DELETE FROM report WHERE person = ?', person);
@@ -512,7 +549,7 @@ export class Community {
   // ── 운영자 ─────────────────────────────────────────
 
   state() {
-    const waiting = this.row('SELECT (SELECT count(*) FROM post WHERE reports > 0 OR state = 1) + (SELECT count(*) FROM comment WHERE reports > 0 OR state = 1) AS n').n;
+    const waiting = this.row('SELECT (SELECT count(*) FROM post WHERE reports > 0 OR state = 1) + (SELECT count(*) FROM comment WHERE reports > 0 OR state = 1) + (SELECT count(*) FROM review WHERE reports > 0 OR state = 1) AS n').n;
     return { waiting };
   }
 
@@ -520,9 +557,10 @@ export class Community {
     const reasons = (what, id) => this.rows('SELECT reason FROM report WHERE what = ? AND id = ? LIMIT 20', what, id).map((r) => r.reason).filter(Boolean);
     const posts = this.rows('SELECT post.id, kind, title, body, person, nick, state, reports, post.created FROM post JOIN person ON person.id = post.person WHERE reports > 0 OR state = 1 ORDER BY reports DESC, post.id DESC LIMIT 100');
     const comments = this.rows('SELECT comment.id, post, body, person, nick, state, reports, comment.created FROM comment JOIN person ON person.id = comment.person WHERE reports > 0 OR state = 1 ORDER BY reports DESC, comment.id DESC LIMIT 100');
+    const reviews = this.rows('SELECT review.id, body, person, nick, state, reports, review.created FROM review JOIN person ON person.id = review.person WHERE reports > 0 OR state = 1 ORDER BY reports DESC, review.id DESC LIMIT 100');
     const line = (what) => ({ state, body, ...r }) => ({ what, ...r, body: body.slice(0, 200), hidden: state === REPORTED, reasons: reasons(what, r.id) });
     return {
-      items: [...posts.map(line('post')), ...comments.map(line('comment'))],
+      items: [...posts.map(line('post')), ...comments.map(line('comment')), ...reviews.map(line('review'))],
       banned: this.rows('SELECT id, nick FROM person WHERE banned = 1 ORDER BY id DESC LIMIT 200'),
       people: this.row('SELECT count(*) AS n FROM person').n,
       posts: this.row('SELECT count(*) AS n FROM post').n,

@@ -24,7 +24,7 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <nav aria-label="둘러보기">
     <a class="brand" href="./">Draw Studio</a>
-    <span><a href="#features">기능</a><a href="#install">설치</a><a href="app/">웹앱</a><a href="#faq">궁금한 점</a></span>
+    <span><a href="#features">기능</a><a href="#install">설치</a><a href="app/">웹앱</a><a href="#faq">궁금한 점</a><a href="#reviews">후기</a></span>
   </nav>
   <div class="pitch">
     <h1>가볍게 켜서<br>끝까지 그리는 앱</h1>
@@ -146,6 +146,40 @@
     <details><summary>.clip, PSD, .ipv 파일이 똑같이 열리나요?</summary><p>레이어, 합성 모드, 마스크를 옮겨요. 글자는 고칠 수 없는 그림으로 바뀌고, 레이어 효과나 색 조정 레이어는 빠질 수 있어요. 이비스페인트 파일의 그린 과정은 들어오지 않아요. 달라진 점은 열 때 알려 줘요.</p></details>
     <details><summary>아이폰이나 맥에서도 되나요?</summary><p>네, <a href="app/">웹앱</a>으로 쓸 수 있어요. <a href="#install">설치하기</a>에 있는 방법으로 홈 화면이나 Dock에 넣으면 앱처럼 열려요. 앱스토어에는 없어요.</p></details>
   </section>
+
+  <section id="reviews">
+    <h2>써 본 후기</h2>
+    <p class="lead" id="score">후기를 불러오는 중이에요.</p>
+    <button type="button" class="button dark" id="write">후기 남기기</button>
+    <form id="review" hidden>
+      <fieldset>
+        <div class="rate" role="radiogroup" aria-label="별점"><label><input type="radio" name="stars" value="1" required><span class="sr">1점</span><span aria-hidden="true">★</span></label><label><input type="radio" name="stars" value="2" required><span class="sr">2점</span><span aria-hidden="true">★</span></label><label><input type="radio" name="stars" value="3" required><span class="sr">3점</span><span aria-hidden="true">★</span></label><label><input type="radio" name="stars" value="4" required><span class="sr">4점</span><span aria-hidden="true">★</span></label><label><input type="radio" name="stars" value="5" required><span class="sr">5점</span><span aria-hidden="true">★</span></label></div>
+        <label>후기 <textarea name="body" rows="4" maxlength="500" required placeholder="좋았던 점, 불편했던 점을 편하게 적어 주세요"></textarea></label>
+        <label>쓰는 기기 (적지 않아도 돼요) <input name="device" maxlength="30" autocomplete="off" placeholder="예: 갤럭시 탭 S9, 아이패드 에어"></label>
+        <div class="join"></div>
+        <p class="bad" role="alert"></p>
+        <div class="acts"><button type="submit" class="button dark">올리기</button><button type="button" class="cancel">취소</button></div>
+      </fieldset>
+    </form>
+    <p id="said" role="status"></p>
+    <ul></ul>
+    <button type="button" id="more" hidden>후기 더 보기</button>
+    <dialog id="report" aria-labelledby="report-title">
+      <form>
+        <fieldset>
+          <h3 id="report-title">이 후기 신고하기</h3>
+          <label>신고하는 까닭 <input name="reason" maxlength="200" required autocomplete="off" placeholder="예: 욕설, 광고"></label>
+          <div class="join"></div>
+          <p class="bad" role="alert"></p>
+          <div class="acts"><button type="submit" class="button dark">신고하기</button><button type="button" class="cancel">취소</button></div>
+        </fieldset>
+      </form>
+    </dialog>
+    <template id="join">
+      <label>닉네임 <input name="nick" minlength="2" maxlength="12" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자, 진짜 이름은 쓰지 마세요"></label>
+      <label class="check"><input type="checkbox" required><span><a href="rules.html" target="_blank">이용 규칙</a>을 읽었고 지킬게요</span></label>
+    </template>
+  </section>
 </main>
 
 <footer>
@@ -155,6 +189,7 @@
   <a href="https://github.com/bidulgi09/draw-studio-site/issues">문제 알리기</a>
 </footer>
 <script src="sky.js" defer></script>
+<script src="reviews.js" defer></script>
 <script>
 // 예전 주소로 들어온 사람은 짧은 주소로 보낸다. 짧은 주소가 열리지 않으면 여기서 그대로 보여 준다.
 if (location.hostname.endsWith('.github.io')) {
