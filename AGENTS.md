@@ -5,6 +5,7 @@ Draw Studio의 소개 사이트(GitHub Pages)다. `main`에 들어간 것은 곧
 | 자리 | 내용 |
 | --- | --- |
 | `index.html`, `style.css`, `sky.js`, `images/` | 소개 페이지 |
+| `version.py` | `style.css`, `sky.js`, `reviews.js`를 고친 뒤에 돌린다. 주소에 붙는 `?v=`를 바꿔서, 브라우저에 남은 예전 파일이 새 페이지와 섞이지 않게 한다 |
 | `reviews.js` | 소개 페이지의 후기. `server/community.js`에 저장하고, 닉네임은 웹앱의 커뮤니티와 같이 쓴다 |
 | `privacy.html` | 개인정보처리방침 |
 | `rules.html` | 커뮤니티 이용 규칙. 앱의 `src/ui/CommunityMe.tsx`에 있는 `Rules`와 같은 내용이다 |

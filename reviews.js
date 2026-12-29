@@ -10,7 +10,9 @@
   const FAILED = '연결하지 못했어요. 인터넷을 확인하고 잠시 뒤에 다시 해 주세요.';
 
   const $ = (query, from = document) => from.querySelector(query);
-  const section = $('#reviews'), score = $('#score'), writeButton = $('#write'), said = $('#said'), form = $('#review'), list = $('#reviews ul'), more = $('#more'), dialog = $('#report');
+  const section = $('#reviews'), state = $('#state'), score = $('#score'), night = $('.night', section), writeButton = $('#write'), said = $('#said'), list = $('ul', section), more = $('#more');
+  const writing = $('#review'), form = $('form', writing), reporting = $('#report');
+  const WORDS = ['별을 눌러 주세요', '많이 아쉬워요', '조금 아쉬워요', '괜찮아요', '좋아요', '아주 좋아요'];
   let next = null;
 
   let me = null;
@@ -87,13 +89,13 @@
   /** 후기 하나. 남이 쓴 글이라 글자로만 넣는다. */
   function item(r) {
     const li = make('li', '');
-    const stars = make('p', '★'.repeat(r.stars), { className: 'stars' });
-    stars.append(make('span', '★'.repeat(5 - r.stars)));
-    stars.setAttribute('role', 'img');
-    stars.setAttribute('aria-label', `별 다섯 개 중 ${r.stars}개`);
+    const mine = r.person === me?.id;
+    li.classList.toggle('mine', mine);
+    const stars = make('p', '', { className: 'stars' });
+    fill(stars, r.stars);
     const by = make('p', '', { className: 'by' });
-    by.append(make('b', r.nick), ...[r.device, new Date(r.created).toLocaleDateString('ko-KR', { dateStyle: 'long' })].filter(Boolean).map((t) => make('span', t)));
-    if (r.person === me?.id || me?.id === ADMIN) {
+    by.append(make('b', r.nick), ...[r.device, new Date(r.created).toLocaleDateString('ko-KR', { dateStyle: 'medium' })].filter(Boolean).map((t) => make('span', t)));
+    if (mine || me?.id === ADMIN) {
       const remove = make('button', '지우기');
       remove.onclick = async () => {
         if (remove.textContent === '지우기') return void (remove.textContent = '한 번 더 누르면 지워요');
@@ -109,15 +111,15 @@
       };
       by.append(remove);
     }
-    if (r.person !== me?.id) {
+    if (!mine) {
       const report = make('button', '신고');
       report.setAttribute('aria-label', `${r.nick} 님의 후기 신고`);
       report.onclick = () => {
-        dialog.dataset.id = r.id;
-        $('form', dialog).reset();
-        $('.bad', dialog).textContent = '';
-        askNick(dialog);
-        dialog.showModal();
+        reporting.dataset.id = r.id;
+        $('form', reporting).reset();
+        $('.bad', reporting).textContent = '';
+        askNick(reporting);
+        reporting.showModal();
       };
       by.append(report);
     }
@@ -125,10 +127,42 @@
     return li;
   }
 
+  /** 별 다섯 개 가운데 n개만큼 칠한다. 4.5처럼 나누어떨어지지 않아도 된다. */
+  function fill(stars, n) {
+    stars.style.setProperty('--n', n);
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', `별 다섯 개 중 ${n}개`);
+  }
+
+  /** 후기의 수만큼 밤하늘에 별을 띄운다. 자리는 순서로 정해져서, 다시 열어도 같은 별은 같은 곳에 있다. */
+  function light(count) {
+    const before = night.childElementCount;
+    const all = Math.min(count, 80);
+    const part = (i, by, from) => (from + i * by) % 1;
+    const shake = (i) => part(Math.abs(Math.sin(i * 12.9898)), 43758.5453, 0) - 0.5;
+    night.replaceChildren(
+      ...Array.from({ length: all }, (_, i) => {
+        const star = document.createElement('i');
+        Object.assign(star.style, { left: `${5 + part(i, 0.7549, 0.62) * 88 + shake(i + 1) * 8}%`, top: `${20 + part(i, 0.5698, 0.25) * 62 + shake(i + 40) * 26}%`, scale: 0.55 + part(i, 0.7321, 0.5) * 0.75, rotate: `${part(i, 0.27, 0.4) * 50 - 25}deg` });
+        if (before && i >= before) star.className = 'new';
+        return star;
+      }),
+    );
+  }
+
   function show(page, add = false) {
     if (!add) {
       list.replaceChildren();
-      score.textContent = page.count ? `별점 ${page.average.toFixed(1)} · 후기 ${page.count}개` : '아직 후기가 없어요. 첫 후기를 남겨 주세요!';
+      section.classList.toggle('empty', !page.count);
+      state.textContent = page.count ? '후기 하나마다 밤하늘에 별이 하나씩 떠요.' : '아직 후기가 없어요. 밤하늘에 첫 별을 띄워 주세요!';
+      score.hidden = !page.count;
+      if (page.count) {
+        const [average, stars, count] = score.children;
+        average.textContent = page.average.toFixed(1);
+        fill(stars, Number(average.textContent));
+        count.textContent = `후기 ${page.count}개`;
+      }
+      light(page.count);
       writeButton.textContent = page.reviews.some((r) => r.person === me?.id) ? '내 후기 고치기' : '후기 남기기';
     }
     list.append(...page.reviews.map(item));
@@ -136,11 +170,17 @@
     more.hidden = !next;
   }
 
-  function open(on) {
-    form.hidden = !on;
-    writeButton.hidden = on;
-    if (on) ($('[name=stars]:checked', form) ?? $('[name=stars]', form)).focus();
-    else writeButton.focus();
+  /** 고른 별과 적은 글자 수에 맞춰 폼의 안내를 바꾼다. */
+  function hint() {
+    $('#word').textContent = WORDS[Number(form.elements.stars.value)];
+    $('#length').textContent = `${form.elements.body.value.length}/500`;
+  }
+  form.addEventListener('input', hint);
+  for (const chip of $('.chips', form).children) {
+    chip.onclick = () => {
+      form.elements.device.value = chip.textContent;
+      form.elements.device.focus();
+    };
   }
 
   writeButton.onclick = async () => {
@@ -161,28 +201,38 @@
       form.elements.stars.value = mine.stars;
       form.elements.body.value = mine.body;
       form.elements.device.value = mine.device;
-      if (mine.hidden) said.textContent = '신고가 쌓여 숨겨진 후기예요. 운영자가 확인할 때까지 나에게만 보여요.';
     }
-    $('.bad', form).textContent = '';
+    $('.bad', form).textContent = mine?.hidden ? '신고가 쌓여 숨겨진 후기예요. 운영자가 확인하면 다시 보여요.' : '';
+    $('h3', form).textContent = mine ? '내 후기 고치기' : '써 보니 어땠나요?';
+    hint();
     askNick(form);
-    open(true);
+    writing.showModal();
+    $('[name=stars]:checked', form)?.focus();
+    writing.scrollTop = 0;
   };
-  $('.cancel', form).onclick = () => {
-    said.textContent = '';
-    open(false);
+  $('.cancel', form).onclick = () => writing.close();
+  // 폰의 자판이 올라오면 남은 높이에 폼을 맞추고, 쓰던 칸이 보이게 한다.
+  const view = window.visualViewport;
+  const fit = () => {
+    if (!writing.open) return;
+    writing.style.setProperty('--vh', `${view.height}px`);
+    writing.style.setProperty('--vt', `${view.offsetTop}px`);
+    if (writing.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
   };
+  view?.addEventListener('resize', fit);
+  view?.addEventListener('scroll', fit);
   onSend(form, async ({ stars, body, device }) => {
     const page = await act('review', { stars, body, device });
-    show(page);
     form.reset();
-    open(false);
+    writing.close();
+    show(page);
     said.textContent = page.hidden ? '고쳤어요. 신고가 쌓여 숨겨진 후기라서, 운영자가 확인하면 다시 보여요.' : '올렸어요. 고마워요!';
   });
 
-  $('.cancel', dialog).onclick = () => dialog.close();
-  onSend($('form', dialog), async ({ reason }) => {
-    await act('report', { what: 'review', id: Number(dialog.dataset.id), reason });
-    dialog.close();
+  $('.cancel', reporting).onclick = () => reporting.close();
+  onSend($('form', reporting), async ({ reason }) => {
+    await act('report', { what: 'review', id: Number(reporting.dataset.id), reason });
+    reporting.close();
     said.textContent = '신고했어요. 운영자가 확인할게요.';
   });
 
@@ -203,7 +253,7 @@
     (seen, watch) => {
       if (!seen.some((s) => s.isIntersecting)) return;
       watch.disconnect();
-      call('reviews').then(show, () => (score.textContent = '지금은 후기를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
+      call('reviews').then(show, () => (state.textContent = '지금은 후기를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
     },
     { rootMargin: '500px' },
   ).observe(section);
