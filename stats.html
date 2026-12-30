@@ -112,14 +112,14 @@ async function visits() {
   if (data.roads) roads(data);
 }
 
-const ROADS = { insta: '인스타그램', tiktok: '틱톡', promo: '홍보방', search: '검색', link: '다른 사이트', direct: '바로 옴·모름' };
+const ROADS = { insta: '인스타그램', tiktok: '틱톡', youtube: '유튜브', promo: '홍보방', search: '검색', link: '다른 사이트', direct: '바로 옴·모름' };
 function roads({ roads, roadSince }) {
   const at = (road, kind) => roads.find((r) => r.road === road && r.kind === kind) ?? { opens: 0, people: 0, today: 0 };
   $('from-note').textContent = roadSince ? `${date(roadSince)}부터 셌어요. 오늘과 30일은 소개 사이트에 온 사람 수예요. 주소를 직접 치고 들어오면 '바로 옴·모름'으로 세요.` : '세기 시작했어요. 아직 들어온 사람이 없어요.';
   $('roads').tBodies[0].replaceChildren(...Object.entries(ROADS).map(([id, name]) => row([name, at(id, 'site').today, at(id, 'site').people, at(id, 'app').people, at(id, 'apk').opens + at(id, 'win').opens])));
   $('from').hidden = false;
 }
-$('links').append(...['insta', 'tiktok', 'promo'].map((id) => {
+$('links').append(...['insta', 'tiktok', 'youtube', 'promo'].map((id) => {
   const url = `drawstudio.pages.dev/?${id}`, li = el('li'), name = el('div'), copy = el('button', '복사', { type: 'button', ariaLabel: `${ROADS[id]} 링크 복사` });
   copy.onclick = async () => {
     copy.textContent = await navigator.clipboard.writeText(`https://${url}`).then(() => '복사했어요', () => '복사 안 됨');

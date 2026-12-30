@@ -4,7 +4,7 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bidulgi09/draw-studio-site/tree/main/stats-server)
 
-- 날짜, 들어온 길의 갈래(인스타그램, 틱톡, 홍보방, 검색, 다른 사이트, 모름), 횟수만 적어요. IP 주소나 기기 정보, 앞에 본 페이지의 주소, 그림은 적지 않아요.
+- 날짜, 들어온 길의 갈래(인스타그램, 틱톡, 유튜브, 홍보방, 검색, 다른 사이트, 모름), 횟수만 적어요. IP 주소나 기기 정보, 앞에 본 페이지의 주소, 그림은 적지 않아요.
 - 클라우드플레어 무료 요금제로 돌아가요. 하루 한도를 넘으면 돈이 나가는 대신, 그날은 더 세지 않아요.
 
 ## 올리는 법

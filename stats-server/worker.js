@@ -13,8 +13,8 @@ import { DurableObject } from 'cloudflare:workers';
 const SITES = new Set(['https://drawstudio.pages.dev', 'https://bidulgi09.github.io']);
 /** site 소개 사이트, app 웹앱, apk·win 받기 단추 */
 const KINDS = new Set(['site', 'app', 'apk', 'win']);
-/** 들어온 길: 인스타그램, 틱톡, 홍보방, 검색, 다른 사이트, 바로 들어왔거나 모름. web/count.js가 고른다 */
-const FROMS = new Set(['insta', 'tiktok', 'promo', 'search', 'link', 'direct']);
+/** 들어온 길: 인스타그램, 틱톡, 유튜브, 홍보방, 검색, 다른 사이트, 바로 들어왔거나 모름. web/count.js가 고른다 */
+const FROMS = new Set(['insta', 'tiktok', 'youtube', 'promo', 'search', 'link', 'direct']);
 
 /** 한국 날짜 */
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

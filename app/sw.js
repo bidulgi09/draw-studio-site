@@ -1,5 +1,5 @@
 // 인터넷이 없어도 앱이 열리게 한다. __VERSION__과 __FILES__는 scripts/build-web.mjs가 채운다.
-const CACHE = 'draw-studio-2ba529dcfe5f';
+const CACHE = 'draw-studio-92e498613ee5';
 const FILES = [
   "./apple-touch-icon.png",
   "./assets/Community-BYMz0lJ2.js",
