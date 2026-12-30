@@ -11,9 +11,11 @@
 
   const $ = (query, from = document) => from.querySelector(query);
   const section = $('#reviews'), state = $('#state'), score = $('#score'), night = $('.night', section), writeButton = $('#write'), said = $('#said'), list = $('ul', section), more = $('#more');
-  const writing = $('#review'), form = $('form', writing), reporting = $('#report');
+  const writing = $('#review'), form = $('form', writing), reporting = $('#report'), answering = $('#answer');
   const WORDS = ['별을 눌러 주세요', '많이 아쉬워요', '조금 아쉬워요', '괜찮아요', '좋아요', '아주 좋아요'];
   let next = null;
+  /** 답글 창에서 올리기를 누르면 할 일 */
+  let send = null;
 
   let me = null;
   try {
@@ -86,6 +88,43 @@
     return Object.assign(document.createElement(tag), { textContent: text, type: tag === 'button' ? 'button' : undefined }, props);
   }
 
+  const day = (time) => new Date(time).toLocaleDateString('ko-KR', { dateStyle: 'medium' });
+
+  /** 두 번 눌러야 지우는 단추 */
+  function eraser(label, erase) {
+    const button = make('button', '지우기');
+    button.setAttribute('aria-label', label);
+    button.onclick = async () => {
+      if (button.textContent === '지우기') {
+        button.removeAttribute('aria-label');
+        return void (button.textContent = '한 번 더 누르면 지워요');
+      }
+      button.disabled = true;
+      try {
+        await erase();
+      } catch (e) {
+        said.textContent = e.message;
+        button.disabled = false;
+      }
+    };
+    return button;
+  }
+
+  /** 만든 사람의 답글. 운영자에게는 고치고 지우는 단추도 보인다. */
+  function answer(r, redraw) {
+    const box = make('div', '', { className: 'reply' });
+    const by = make('p', '', { className: 'by' });
+    by.append(make('b', '드로 스튜디오'), make('span', day(r.reply.created)));
+    if (me?.id === ADMIN) {
+      by.append(eraser('답글 지우기', async () => {
+        redraw((await act('reply', { id: r.id, body: '' })).reply);
+        said.textContent = '답글을 지웠어요.';
+      }));
+    }
+    box.append(by, make('p', r.reply.body, { className: 'words' }));
+    return box;
+  }
+
   /** 후기 하나. 남이 쓴 글이라 글자로만 넣는다. */
   function item(r) {
     const li = make('li', '');
@@ -94,22 +133,13 @@
     const stars = make('p', '', { className: 'stars' });
     fill(stars, r.stars);
     const by = make('p', '', { className: 'by' });
-    by.append(make('b', r.nick), ...[r.device, new Date(r.created).toLocaleDateString('ko-KR', { dateStyle: 'medium' })].filter(Boolean).map((t) => make('span', t)));
+    by.append(make('b', r.nick), ...[r.device, day(r.created)].filter(Boolean).map((t) => make('span', t)));
     if (mine || me?.id === ADMIN) {
-      const remove = make('button', '지우기');
-      remove.onclick = async () => {
-        if (remove.textContent === '지우기') return void (remove.textContent = '한 번 더 누르면 지워요');
-        remove.disabled = true;
-        try {
-          await act('remove', { what: 'review', id: r.id });
-          show(await call('reviews'));
-          said.textContent = '후기를 지웠어요.';
-        } catch (e) {
-          said.textContent = e.message;
-          remove.disabled = false;
-        }
-      };
-      by.append(remove);
+      by.append(eraser(`${r.nick} 님의 후기 지우기`, async () => {
+        await act('remove', { what: 'review', id: r.id });
+        show(await call('reviews'));
+        said.textContent = '후기를 지웠어요.';
+      }));
     }
     if (!mine) {
       const report = make('button', '신고');
@@ -123,7 +153,32 @@
       };
       by.append(report);
     }
+    /** 답글이 바뀌면 이 후기만 다시 그린다. 이어서 불러온 아래쪽 후기들이 접히지 않는다. */
+    const redraw = (reply) => {
+      const fresh = item({ ...r, reply });
+      li.replaceWith(fresh);
+      return fresh;
+    };
+    if (me?.id === ADMIN) {
+      const reply = make('button', r.reply ? '답글 고치기' : '답글 달기');
+      reply.setAttribute('aria-label', `${r.nick} 님의 후기에 ${reply.textContent}`);
+      reply.onclick = () => {
+        said.textContent = '';
+        send = async (body) => {
+          const fresh = redraw((await act('reply', { id: r.id, body })).reply);
+          answering.close();
+          said.textContent = '답글을 올렸어요.';
+          $('.by button', fresh)?.focus({ preventScroll: true });
+        };
+        $('textarea', answering).value = r.reply?.body ?? '';
+        $('.quote', answering).textContent = r.body;
+        $('.bad', answering).textContent = '';
+        answering.showModal();
+      };
+      by.insertBefore(reply, $('button', by));
+    }
     li.append(stars, make('p', r.body, { className: 'words' }), by);
+    if (r.reply) li.append(answer(r, redraw));
     return li;
   }
 
@@ -235,6 +290,9 @@
     reporting.close();
     said.textContent = '신고했어요. 운영자가 확인할게요.';
   });
+
+  $('.cancel', answering).onclick = () => answering.close();
+  onSend($('form', answering), ({ body }) => send(body));
 
   more.onclick = async () => {
     more.disabled = true;

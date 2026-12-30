@@ -113,6 +113,9 @@ details p { margin: 0; padding: 0 0 18px 18px; color: var(--soft); }
 .by b { color: var(--ink); }
 .by button { padding: 6px 0; border: 0; background: none; color: inherit; }
 .by button:first-of-type { margin-left: auto; }
+.reply { margin-top: 14px; padding: 14px 18px; border-left: 3px solid var(--star); border-radius: 4px 12px 12px 4px; background: rgb(19 18 48 / 0.45); }
+#reviews .reply .words { margin: 6px 0 0; }
+#answer .quote { max-height: 7.5em; margin: 0; overflow: auto; color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .by button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 #more { display: block; width: 100%; margin-top: 14px; padding: 13px; border: 1px solid #5d5a86; border-radius: 14px; background: none; color: inherit; }
 #more:hover { background: #35326b; }

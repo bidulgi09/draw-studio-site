@@ -26,7 +26,7 @@ const ADMIN = 1;
 
 const KINDS = ['art', 'tip', 'brush', 'model'];
 export const LIMITS = {
-  nick: 12, title: 40, body: 4000, comment: 500, review: 500, device: 30, reason: 200,
+  nick: 12, title: 40, body: 4000, comment: 500, review: 500, reply: 500, device: 30, reason: 200,
   picture: 900_000, thumb: 60_000, brush: 64_000, model: 4_000_000,
   /** 찾는 말의 글자 수와 낱말 수 */
   find: 40, words: 5,
@@ -181,6 +181,8 @@ export class Community {
       // 후기는 한 사람이 하나만 남긴다
       `CREATE TABLE IF NOT EXISTS review (id INTEGER PRIMARY KEY AUTOINCREMENT, person INTEGER NOT NULL UNIQUE, stars INTEGER NOT NULL, body TEXT NOT NULL, device TEXT NOT NULL, created INTEGER NOT NULL,
         state INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0)`,
+      // 후기에 단 운영자의 답글
+      'CREATE TABLE IF NOT EXISTS reply (review INTEGER PRIMARY KEY, body TEXT NOT NULL, created INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS likes (person INTEGER, post INTEGER, PRIMARY KEY (person, post)) WITHOUT ROWID',
       // what: 'post', 'comment', 'review'
       'CREATE TABLE IF NOT EXISTS report (what TEXT, id INTEGER, person INTEGER, reason TEXT, created INTEGER, PRIMARY KEY (what, id, person)) WITHOUT ROWID',
@@ -267,10 +269,10 @@ export class Community {
 
   /** 새것부터 열 개씩. 별점의 평균과 수는 첫 쪽에만 붙인다. */
   reviews(before = 0) {
-    const found = this.rows(`SELECT review.*, nick FROM review JOIN person ON person.id = review.person WHERE state = 0 ${before > 0 ? 'AND review.id < ?' : ''} ORDER BY review.id DESC LIMIT ${REVIEWS + 1}`, ...(before > 0 ? [before] : []));
+    const found = this.rows(`SELECT review.*, nick, reply.body AS reply, reply.created AS replied FROM review JOIN person ON person.id = review.person LEFT JOIN reply ON reply.review = review.id WHERE state = 0 ${before > 0 ? 'AND review.id < ?' : ''} ORDER BY review.id DESC LIMIT ${REVIEWS + 1}`, ...(before > 0 ? [before] : []));
     const page = found.slice(0, REVIEWS);
     return {
-      reviews: page.map(({ id, person, nick, stars, body, device, created }) => ({ id, person, nick, stars, body, device, created })),
+      reviews: page.map(({ id, person, nick, stars, body, device, created, reply, replied }) => ({ id, person, nick, stars, body, device, created, ...(reply && { reply: { body: reply, created: replied } }) })),
       next: found.length > REVIEWS ? page.at(-1).id : null,
       ...(!(before > 0) && this.row('SELECT count(*) AS count, avg(stars) AS average FROM review WHERE state = 0')),
     };
@@ -466,6 +468,7 @@ export class Community {
         this.sql.exec('DELETE FROM report WHERE what = ? AND id = ?', ask.what, row.id);
         this.sql.exec(`DELETE FROM ${ask.what} WHERE id = ?`, row.id);
         if (ask.what === 'comment') this.recount(row.post);
+        if (ask.what === 'review') this.sql.exec('DELETE FROM reply WHERE review = ?', row.id);
       }
       return done();
     }
@@ -492,6 +495,16 @@ export class Community {
 
     if (!me.admin) throw new Refusal('없는 기능이에요.', 404);
     if (act === 'desk') return done(this.desk());
+    if (act === 'reply') {
+      const { id } = this.target('review', ask.id);
+      const body = clean(ask.body, LIMITS.reply, true);
+      if (!body) {
+        this.sql.exec('DELETE FROM reply WHERE review = ?', id);
+        return done({ reply: null });
+      }
+      // 고쳐도 처음 단 날짜는 그대로다.
+      return done({ reply: this.row('INSERT INTO reply VALUES (?, ?, ?) ON CONFLICT (review) DO UPDATE SET body = excluded.body RETURNING body, created', id, body, this.now()) });
+    }
     if (act === 'pass' || act === 'hide') {
       const row = this.target(ask.what, ask.id);
       this.sql.exec(`UPDATE ${ask.what} SET state = ?, checked = ?, reports = CASE WHEN ? THEN 0 ELSE reports END WHERE id = ?`, act === 'pass' ? SHOWN : REPORTED, act === 'pass' ? 1 : 0, act === 'pass' ? 1 : 0, row.id);
@@ -516,7 +529,10 @@ export class Community {
       this.sql.exec('DELETE FROM comment WHERE id = ?', id);
       this.recount(post);
     }
-    for (const { id } of this.rows('DELETE FROM review WHERE person = ? RETURNING id', person)) this.sql.exec("DELETE FROM report WHERE what = 'review' AND id = ?", id);
+    for (const { id } of this.rows('DELETE FROM review WHERE person = ? RETURNING id', person)) {
+      this.sql.exec("DELETE FROM report WHERE what = 'review' AND id = ?", id);
+      this.sql.exec('DELETE FROM reply WHERE review = ?', id);
+    }
     for (const { post } of this.rows('SELECT post FROM likes WHERE person = ?', person)) this.sql.exec('UPDATE post SET likes = max(0, likes - 1) WHERE id = ?', post);
     this.sql.exec('DELETE FROM likes WHERE person = ?', person);
     this.sql.exec('DELETE FROM report WHERE person = ?', person);

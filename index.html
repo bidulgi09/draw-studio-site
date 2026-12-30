@@ -14,7 +14,7 @@
 <meta name="naver-site-verification" content="698d762947f7b74d1d6c281bb5bee01a2ab5c811">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Draw Studio","alternateName":["드로 스튜디오","드로우 스튜디오"],"url":"https://drawstudio.pages.dev/","inLanguage":"ko"},{"@type":"SoftwareApplication","name":"Draw Studio","alternateName":"드로 스튜디오","url":"https://drawstudio.pages.dev/","image":"https://drawstudio.pages.dev/images/og.png","applicationCategory":"DesignApplication","operatingSystem":"Windows, Android, iOS, macOS","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}]}</script>
 <link rel="icon" href="images/icon.png">
-<link rel="stylesheet" href="style.css?v=2e100b51">
+<link rel="stylesheet" href="style.css?v=d9ffb7f5">
 <script src="app/count.js" data-count="site" defer></script>
 </head>
 <body class="home">
@@ -202,6 +202,17 @@
       </fieldset>
     </form>
   </dialog>
+  <dialog id="answer" aria-labelledby="answer-title">
+    <form>
+      <fieldset>
+        <h3 id="answer-title">후기에 답글 달기</h3>
+        <p class="quote"></p>
+        <label><span class="name">답글</span> <textarea name="body" rows="4" maxlength="500" required></textarea></label>
+        <p class="bad" role="alert"></p>
+        <div class="acts"><button type="button" class="cancel">취소</button><button type="submit" class="button dark">올리기</button></div>
+      </fieldset>
+    </form>
+  </dialog>
   <template id="join">
     <label><span class="name">닉네임</span> <input name="nick" minlength="2" maxlength="12" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="2~12자, 진짜 이름은 쓰지 마세요"></label>
     <label class="check"><input type="checkbox" required><span><a href="rules.html" target="_blank">이용 규칙</a>을 읽었고 지킬게요</span></label>
@@ -216,7 +227,7 @@
   <a href="https://github.com/bidulgi09/draw-studio-site/issues">문제 알리기</a>
 </footer>
 <script src="sky.js?v=191fa5d1" defer></script>
-<script src="reviews.js?v=6e0650e7" defer></script>
+<script src="reviews.js?v=12ff32ac" defer></script>
 <script>
 // 예전 주소로 들어온 사람은 짧은 주소로 보낸다. 짧은 주소가 열리지 않으면 여기서 그대로 보여 준다.
 if (location.hostname.endsWith('.github.io')) {
