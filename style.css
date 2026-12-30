@@ -67,6 +67,7 @@ dd { margin: 4px 0 0; color: var(--soft); }
 .install { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; margin-top: 32px; }
 .install ol { margin: 12px 0 0; padding-left: 1.3em; }
 .install li { margin-top: 8px; padding-left: 4px; }
+.install p { margin: 24px 0 0; font-weight: 700; }
 
 #faq { max-width: 760px; }
 #faq h2 { margin-bottom: 20px; }
