@@ -31,6 +31,11 @@ th, td { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: right
 th { font-weight: 500; color: var(--soft); }
 th:first-child, td:first-child { text-align: left; }
 details { margin-top: 20px; }
+.links { margin: 0; padding: 0; list-style: none; }
+.links li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.links span { display: block; color: var(--soft); }
+.links code { font: inherit; user-select: all; }
+.links button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .note { color: var(--soft); font-size: 15px; }
 .off { display: flex; align-items: center; gap: 10px; margin-top: 36px; }
 .off input { width: 20px; height: 20px; accent-color: var(--link); }
@@ -50,6 +55,15 @@ details { margin-top: 20px; }
 <div id="charts"></div>
 <details id="days" hidden><summary>날짜별로 보기</summary>
 <table><thead><tr><th>날짜</th><th>사이트</th><th>웹앱</th><th>연 횟수</th><th>받기 누름</th></tr></thead><tbody></tbody></table></details>
+
+<section id="from" hidden>
+<h2>어디서 왔나요</h2>
+<p class="note" id="from-note"></p>
+<table id="roads"><thead><tr><th>들어온 길</th><th>오늘</th><th>30일</th><th>웹앱</th><th>받기 누름</th></tr></thead><tbody></tbody></table>
+<details><summary>홍보할 때 쓰는 링크</summary>
+<p class="note">곳마다 다른 링크를 걸면 여기서 따로 세요.</p>
+<ul class="links" id="links"></ul></details>
+</section>
 
 <h2>버전별 다운로드</h2>
 <p class="note" id="app-note">불러오는 중이에요.</p>
@@ -95,7 +109,26 @@ async function visits() {
   if (open) document.querySelector(`[data-day="${open}"]`)?.focus();
   $('days').querySelector('tbody').replaceChildren(...days.toReversed().map((d) => row([date(d), at(d, 'site').people, at(d, 'app').people, at(d, 'site').opens + at(d, 'app').opens, at(d, 'apk').opens + at(d, 'win').opens])));
   $('days').hidden = false;
+  if (data.roads) roads(data);
 }
+
+const ROADS = { insta: '인스타그램', tiktok: '틱톡', promo: '홍보방', search: '검색', link: '다른 사이트', direct: '바로 옴·모름' };
+function roads({ roads, roadSince }) {
+  const at = (road, kind) => roads.find((r) => r.road === road && r.kind === kind) ?? { opens: 0, people: 0, today: 0 };
+  $('from-note').textContent = roadSince ? `${date(roadSince)}부터 셌어요. 오늘과 30일은 소개 사이트에 온 사람 수예요. 주소를 직접 치고 들어오면 '바로 옴·모름'으로 세요.` : '세기 시작했어요. 아직 들어온 사람이 없어요.';
+  $('roads').tBodies[0].replaceChildren(...Object.entries(ROADS).map(([id, name]) => row([name, at(id, 'site').today, at(id, 'site').people, at(id, 'app').people, at(id, 'apk').opens + at(id, 'win').opens])));
+  $('from').hidden = false;
+}
+$('links').append(...['insta', 'tiktok', 'promo'].map((id) => {
+  const url = `drawstudio.pages.dev/?${id}`, li = el('li'), name = el('div'), copy = el('button', '복사', { type: 'button', ariaLabel: `${ROADS[id]} 링크 복사` });
+  copy.onclick = async () => {
+    copy.textContent = await navigator.clipboard.writeText(`https://${url}`).then(() => '복사했어요', () => '복사 안 됨');
+    setTimeout(() => (copy.textContent = '복사'), 1600);
+  };
+  name.append(el('span', ROADS[id]), el('code', url));
+  li.append(name, copy);
+  return li;
+}));
 
 function chart(name, days, at, today) {
   const max = Math.max(1, ...days.map((d) => at(d).people));
