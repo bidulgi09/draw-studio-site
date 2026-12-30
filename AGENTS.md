@@ -8,6 +8,7 @@ Draw Studio의 소개 사이트(GitHub Pages)다. `main`에 들어간 것은 곧
 | `version.py` | `style.css`, `sky.js`, `reviews.js`를 고친 뒤에 돌린다. 주소에 붙는 `?v=`를 바꿔서, 브라우저에 남은 예전 파일이 새 페이지와 섞이지 않게 한다 |
 | `reviews.js` | 소개 페이지의 후기. `server/community.js`에 저장하고, 닉네임은 웹앱의 커뮤니티와 같이 쓴다 |
 | `privacy.html` | 개인정보처리방침 |
+| `robots.txt`, `sitemap.xml` | 검색엔진에 알려 주는 규칙과 페이지 목록. 페이지를 새로 만들면 `sitemap.xml`에 더한다 |
 | `rules.html` | 커뮤니티 이용 규칙. 앱의 `src/ui/CommunityMe.tsx`에 있는 `Rules`와 같은 내용이다 |
 | `app/` | 웹앱. 다른 곳에서 빌드한 결과물이라 여기서 고치지 않는다 |
 | `server/` | 같이 그리기와 커뮤니티 서버(Cloudflare Worker). `main`에 올리면 저절로 배포된다 |
