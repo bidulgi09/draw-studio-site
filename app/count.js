@@ -14,7 +14,7 @@
   const from = () => {
     const url = new URL(location.href);
     // utm_source=ig는 인스타그램이 프로필 링크에 스스로 붙인다.
-    const tag = ['insta', 'tiktok', 'promo'].find((t) => url.searchParams.has(t)) ?? (url.searchParams.get('utm_source') === 'ig' ? 'insta' : null);
+    const tag = ['insta', 'tiktok', 'youtube', 'promo'].find((t) => url.searchParams.has(t)) ?? (url.searchParams.get('utm_source') === 'ig' ? 'insta' : null);
     let road = tag ?? before();
     try {
       if (!tag) road = sessionStorage.getItem(FROM) ?? road;
@@ -35,6 +35,7 @@
     if (!host || host === location.hostname || host.endsWith('.github.io')) return 'direct';
     if (/(^|\.)instagram\./.test(host)) return 'insta';
     if (/(^|\.)tiktok\./.test(host)) return 'tiktok';
+    if (/(^|\.)youtube(\.|$)|^youtu\.be$/.test(host)) return 'youtube'; // 안드로이드 유튜브 앱은 com.google.android.youtube로 온다
     return /^((www\.)?(google|bing|duckduckgo)\.|(m\.)?search\.(naver|daum|yahoo|zum)\.|com\.google\.android\.googlequicksearchbox$)/.test(host) ? 'search' : 'link';
   };
 
